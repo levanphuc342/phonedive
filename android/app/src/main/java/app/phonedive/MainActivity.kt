@@ -1888,6 +1888,7 @@ class MainActivity : Activity() {
             Triple("gemini_live", "Gemini Live", getString(R.string.provider_tag_free_voice_vision)),
             Triple("openai_realtime", "OpenAI Realtime", getString(if (prefs.openaiKey != null) R.string.provider_tag_voice_vision else R.string.provider_tag_api_key)),
             Triple("openrouter", "OpenRouter", getString(if (prefs.openrouterKey != null) R.string.provider_tag_ready else R.string.provider_tag_100_models)),
+            Triple("custom", "Custom", getString(if (prefs.hasCredentialsFor("custom")) R.string.provider_tag_ready else R.string.provider_tag_api_key)),
             Triple("chatgpt", "ChatGPT", getString(if (prefs.chatGptSignedIn) R.string.provider_tag_connected else R.string.provider_tag_your_plan)),
             Triple("deepseek", "DeepSeek Flash", getString(if (prefs.deepseekKey != null) R.string.provider_tag_ready else R.string.provider_tag_api_key)),
             Triple("gemini_flash", "Gemini 3.8 Flash", getString(R.string.provider_tag_free_api)),
@@ -1941,6 +1942,7 @@ class MainActivity : Activity() {
         providerConfig.removeAllViews()
         providerConfig.addView(divider(), lp(bottom = 10))
         when (prefs.provider) {
+            "custom" -> addCustomProviderFields()
             "skydive" -> {
                 val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 val signBtn = pillButton(
@@ -2126,6 +2128,87 @@ class MainActivity : Activity() {
         if (prefs.provider != "skydive" && prefs.provider != "gemini_live" && prefs.provider != "openai_realtime") {
             addBackupProviderPicker()
         }
+    }
+
+    // ---- Custom Provider Configuration ----
+
+    private fun addCustomProviderFields() {
+        val baseUrl = cleanInput("https://api.example.com/v1", prefs.customBaseUrl)
+        val model = cleanInput(getString(R.string.hint_custom_model), prefs.customModel)
+        val key = cleanInput(getString(if (prefs.customKey != null) R.string.hint_key_saved_update else R.string.hint_custom_key), "", secret = true).apply {
+            isSaveEnabled = false
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        }
+        providerConfig.addView(rowLabel(getString(R.string.label_custom_base_url)), lp(bottom = 6))
+        providerConfig.addView(baseUrl, lp(bottom = 10))
+        providerConfig.addView(rowLabel(getString(R.string.label_custom_api_key)), lp(bottom = 6))
+        providerConfig.addView(key, lp(bottom = 10))
+        providerConfig.addView(rowLabel(getString(R.string.label_custom_model)), lp(bottom = 6))
+        providerConfig.addView(model, lp(bottom = 10))
+        providerConfig.addView(rowLabel(getString(R.string.label_custom_protocol)), lp(bottom = 6))
+        var protocol = CustomProtocol.fromId(prefs.customProtocol)
+        val protocols = segmentedContainer()
+        fun renderProtocols() {
+            protocols.removeAllViews()
+            CustomProtocol.entries.forEach { option ->
+                protocols.addView(segmentBtn(option.title, protocol == option) { protocol = option; renderProtocols() })
+            }
+        }
+        renderProtocols()
+        providerConfig.addView(protocols, lp(bottom = 10))
+        providerConfig.addView(mutedText(getString(R.string.custom_provider_help)), lp(bottom = 10))
+        val status = mutedText("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        fun config(): CustomProviderConfig? = try {
+            CustomProviderConfig(baseUrl.text.toString(), key.text.toString().ifBlank { prefs.customKey.orEmpty() }, model.text.toString(), protocol).validated()
+        } catch (e: PlannerError) {
+            status.text = e.message
+            null
+        }
+        providerConfig.addView(pillButton(getString(R.string.btn_save), accentBlue) {
+            val selected = config() ?: return@pillButton
+            try {
+                prefs.customKey = selected.apiKey
+            } catch (_: Exception) {
+                status.setText(R.string.err_custom_key_storage)
+                return@pillButton
+            }
+            prefs.customBaseUrl = selected.baseUrl
+            prefs.customModel = selected.model
+            prefs.customProtocol = selected.protocol.id
+            key.setText("")
+            AgentService.instance?.applySettings()
+            Toast.makeText(this, R.string.toast_saved, Toast.LENGTH_SHORT).show()
+            refresh()
+        }, lp(bottom = 8))
+        val test = pillButton(getString(R.string.btn_custom_test), accentGreen) {}
+        test.setOnClickListener {
+            val selected = config() ?: return@setOnClickListener
+            test.isEnabled = false
+            status.setText(R.string.custom_testing)
+            scope.launch {
+                try {
+                    val result = CustomPlanner(selected).testConnection()
+                    status.text = result
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: PlannerError) {
+                    status.text = e.message
+                } catch (_: Exception) {
+                    status.setText(R.string.err_custom_connection)
+                } finally {
+                    test.isEnabled = true
+                }
+            }
+        }
+        providerConfig.addView(test, lp(bottom = 8))
+        if (prefs.customKey != null) {
+            providerConfig.addView(pillButton(getString(R.string.btn_remove), accentRed) {
+                prefs.customKey = null
+                AgentService.instance?.applySettings()
+                refresh()
+            }, lp(bottom = 8))
+        }
+        providerConfig.addView(status, lp(bottom = 6))
     }
 
     // ---- Segmented Voice & TTS Controls ----
@@ -2718,6 +2801,7 @@ class MainActivity : Activity() {
             "auto" to getString(R.string.backup_auto),
             "off" to getString(R.string.backup_off),
             "openrouter" to "OpenRouter",
+            "custom" to "Custom",
             "gemini_flash" to "Gemini Flash",
             "deepseek" to "DeepSeek",
             "chatgpt" to "ChatGPT",

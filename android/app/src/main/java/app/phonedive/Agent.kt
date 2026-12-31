@@ -659,6 +659,7 @@ class Agent(private val svc: AgentService) {
     }
 
     private fun makeSinglePlanner(providerId: String): Planner? = when (providerId) {
+        "custom" -> runCatching { CustomPlanner(prefs.customConfig()) }.getOrNull()
         "openrouter" -> prefs.openrouterKey?.let { OpenRouterPlanner(it, prefs.openrouterModel) }
         "chatgpt" -> if (prefs.chatGptSignedIn) ChatGptPlanner(chatGptAuth, prefs.chatGptModel, prefs.chatGptEffectiveEffort(prefs.chatGptModel)) else null
         "deepseek" -> prefs.deepseekKey?.let { DeepSeekPlanner(it, prefs.deepseekModel) }
@@ -813,6 +814,8 @@ class Agent(private val svc: AgentService) {
                 "chatgpt" -> uiRes.getString(R.string.err_signin_chatgpt)
                 "gemini_flash", "gemini_live" -> uiRes.getString(R.string.err_add_gemini_key)
                 "openrouter" -> uiRes.getString(R.string.err_add_openrouter_key)
+                "custom" -> runCatching { prefs.customConfig() }
+                    .exceptionOrNull()?.message ?: uiRes.getString(R.string.err_configure_custom)
                 else -> uiRes.getString(R.string.err_add_deepseek_key)
             }
             svc.overlay.agentText(hint, 4500)
@@ -932,6 +935,7 @@ class Agent(private val svc: AgentService) {
         "gemini_live" -> "Gemini Live"
         "openai_realtime" -> "OpenAI Realtime"
         "openrouter" -> "OpenRouter"
+        "custom" -> "Custom"
         "chatgpt" -> "ChatGPT"
         "deepseek" -> "DeepSeek"
         "gemini_flash" -> "Gemini Flash"

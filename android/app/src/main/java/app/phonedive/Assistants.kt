@@ -15,6 +15,7 @@ object Assistants {
         Provider("gemini_flash", "Gemini Flash", "Gemini", R.drawable.ic_ai_gemini),
         Provider("deepseek", "DeepSeek", "DeepSeek", R.drawable.ic_ai_deepseek),
         Provider("openrouter", "OpenRouter", "OpenRouter", R.drawable.ic_ai_openrouter),
+        Provider("custom", "Custom", "Custom", R.drawable.ic_settings),
         Provider("claude", "Claude", "Claude", R.drawable.ic_ai_claude),
     )
 
@@ -25,6 +26,7 @@ object Assistants {
         "gemini_live" -> prefs.geminiLiveModel
         "openai_realtime" -> prefs.openaiRealtimeModel
         "openrouter" -> prefs.openrouterModel
+        "custom" -> prefs.customModel
         "chatgpt" -> prefs.chatGptModel
         "deepseek" -> prefs.deepseekModel
         "gemini_flash" -> prefs.geminiFlashModel
@@ -44,6 +46,7 @@ object Assistants {
 
     fun displayName(provider: String, id: String): String {
         if (id.isBlank()) return provider(provider).title
+        if (provider == "custom") return id
         val words = id.substringAfterLast('/').split('-', '_').filter { it.isNotEmpty() }.joinToString(" ") {
             when (it.lowercase(Locale.US)) {
                 "gpt" -> "GPT"
@@ -77,6 +80,7 @@ object Assistants {
             "gemini_live" -> prefs.geminiLiveModel = model
             "openai_realtime" -> prefs.openaiRealtimeModel = model
             "openrouter" -> prefs.openrouterModel = model
+            "custom" -> prefs.customModel = model
             "chatgpt" -> prefs.chatGptModel = model
             "deepseek" -> prefs.deepseekModel = model
             "gemini_flash" -> prefs.geminiFlashModel = model

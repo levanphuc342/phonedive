@@ -548,6 +548,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
             intent.getStringExtra("tts_mode")?.let { prefs.ttsMode = it }
             intent.getStringExtra("model")?.let {
                 when (prefs.provider) {
+                    "custom" -> prefs.customModel = it
                     "deepseek" -> prefs.deepseekModel = it
                     "chatgpt" -> prefs.chatGptModel = it
                     "gemini_flash" -> prefs.geminiFlashModel = it

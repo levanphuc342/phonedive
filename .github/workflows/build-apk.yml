@@ -78,6 +78,12 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk PhoneDive.apk
           sha256sum PhoneDive.apk > PhoneDive.apk.sha256
           ls -lh PhoneDive.apk PhoneDive.apk.sha256
+          BUILD_TOOLS_DIR=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs PhoneDive.apk > PhoneDive-verification.txt
+          "$BUILD_TOOLS_DIR/aapt" dump badging PhoneDive.apk >> PhoneDive-verification.txt
+          git rev-parse HEAD >> PhoneDive-verification.txt
+          stat --printf='Size: %s bytes\n' PhoneDive.apk >> PhoneDive-verification.txt
+          cat PhoneDive-verification.txt
 
       - name: Upload APK build artifact
         uses: actions/upload-artifact@v4
@@ -86,6 +92,15 @@ jobs:
           path: |
             android/PhoneDive.apk
             android/PhoneDive.apk.sha256
+            android/PhoneDive-verification.txt
+
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneDive-unit-tests-${{ github.run_number }}
+          path: android/app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
 
       - name: Determine release tag
         id: meta

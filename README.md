@@ -34,6 +34,11 @@
 
 <img src="docs/assets/screenshots.webp" alt="Four PhoneDive screens: the iPhone home screen, the list of 8 AI options, a tap on the Dark theme switch, and the question before it deletes an alarm" width="100%" />
 
+This fork adds an Android **Custom** provider for ordinary OpenAI-compatible endpoints.
+See [Custom provider setup and limits](docs/custom-provider.md). PhoneDive was created by
+**Omar Altamimi**; the upstream project is [tamtom/phonedive](https://github.com/tamtom/phonedive).
+The original About screen and GPLv3 attribution remain intact.
+
 ## Highlights
 
 - **Live voice and screen.** The Live options hear you and see your screen at the same time. PhoneDive waits for each screen to settle before the next tap.

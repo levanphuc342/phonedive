@@ -367,7 +367,7 @@ class ModelSheet(
         when (shown) {
             "skydive" -> body.addView(signIn { skydiveAuth.signIn(activity) })
             "chatgpt" -> body.addView(signIn { chatGptAuth.signIn(activity) })
-            "claude" -> body.addView(link(str(R.string.sheet_more_settings)) { Assistants.activate(prefs, shown); onChanged(); dialog.dismiss(); onMoreSettings() })
+            "claude", "custom" -> body.addView(link(str(R.string.sheet_more_settings)) { Assistants.activate(prefs, shown); onChanged(); dialog.dismiss(); onMoreSettings() })
             else -> addKeyField(body)
         }
         if (error.isNotEmpty()) body.addView(text(error, 12.5f, DivePalette.CORAL_DEEP), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8f) })
@@ -456,6 +456,7 @@ class ModelSheet(
             "gemini_flash" to R.string.about_gemini_flash,
             "deepseek" to R.string.about_deepseek,
             "openrouter" to R.string.about_openrouter,
+            "custom" to R.string.about_custom,
             "claude" to R.string.about_claude,
         )
     }

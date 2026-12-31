@@ -11,9 +11,10 @@ class AssistantsTest {
         assertEquals("Claude Sonnet", Assistants.displayName("claude", "sonnet"))
         assertEquals("Gemini 2.5 Flash", Assistants.displayName("openrouter", "google/gemini-2.5-flash"))
         assertEquals("Skydive", Assistants.displayName("skydive", ""))
+        assertEquals("station/model-exact-id", Assistants.displayName("custom", "station/model-exact-id"))
     }
 
     @Test fun everyProviderHasItsOwnId() {
-        assertEquals(8, Assistants.all.map { it.id }.toSet().size)
+        assertEquals(9, Assistants.all.map { it.id }.toSet().size)
     }
 }

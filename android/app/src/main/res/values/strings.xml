@@ -503,4 +503,17 @@
     <string name="follow_banner_title">Built by Omar Altamimi</string>
     <string name="follow_banner_desc">Follow @omartamimi.ai on Instagram for PhoneDive updates and new AI tools.</string>
     <string name="follow_banner_cta">Follow @omartamimi.ai</string>
+    <string name="about_custom">Your own OpenAI-compatible endpoint. Streaming text and screenshots with PhoneDive command actions.</string>
+    <string name="label_custom_base_url">Base URL</string>
+    <string name="label_custom_api_key">API key</string>
+    <string name="label_custom_model">Model name</string>
+    <string name="label_custom_protocol">Protocol</string>
+    <string name="hint_custom_key">Station API key</string>
+    <string name="hint_custom_model">Exact model ID from your station</string>
+    <string name="btn_custom_test">Test connection (uses tokens)</string>
+    <string name="custom_testing">Testing the current fields without saving or controlling the phone…</string>
+    <string name="custom_provider_help">Enter the API root, usually ending in /v1, without /chat/completions or /responses. HTTPS is required except for localhost. A blank key field keeps the saved key; Remove clears it. Save applies all fields. Test uses the current fields and checks text generation only (requests streaming). Vision requires a vision model; set Screenshots to Never for text-only models. Actions use PhoneDive command text, not native JSON tool calls. Responses selects the Responses text/vision API; models requiring native function calls are unsupported. This client identifies as PhoneDive Custom; stations may reject it.</string>
+    <string name="err_configure_custom">Configure the Custom base URL, API key and model in Settings.</string>
+    <string name="err_custom_key_storage">Could not save the API key in Android Keystore. Unlock the device and try again.</string>
+    <string name="err_custom_connection">Connection failed. Check the station address, TLS certificate and network, then try again.</string>
 </resources>

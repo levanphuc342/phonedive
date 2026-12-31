@@ -503,4 +503,17 @@
     <string name="follow_banner_title">من تطوير عمر التميمي</string>
     <string name="follow_banner_desc">تابع @omartamimi.ai على إنستغرام لتحديثات PhoneDive وأدوات الذكاء الاصطناعي الجديدة.</string>
     <string name="follow_banner_cta">تابع @omartamimi.ai</string>
+    <string name="about_custom">خادم متوافق مع OpenAI تختاره أنت. نص وصور شاشة متدفقة مع أوامر PhoneDive.</string>
+    <string name="label_custom_base_url">عنوان الخادم الأساسي</string>
+    <string name="label_custom_api_key">مفتاح API</string>
+    <string name="label_custom_model">اسم النموذج</string>
+    <string name="label_custom_protocol">البروتوكول</string>
+    <string name="hint_custom_key">مفتاح API للخادم</string>
+    <string name="hint_custom_model">معرّف النموذج كما يظهر لدى الخادم</string>
+    <string name="btn_custom_test">اختبار الاتصال (يستهلك رموزاً)</string>
+    <string name="custom_testing">جارٍ اختبار الحقول الحالية دون حفظها أو التحكم بالهاتف…</string>
+    <string name="custom_provider_help">أدخل عنوان API الأساسي، عادةً ينتهي بـ /v1، دون /chat/completions أو /responses. يلزم HTTPS إلا مع localhost. ترك المفتاح فارغاً يحتفظ بالمحفوظ؛ إزالة تمسحه. حفظ يطبّق كل الحقول. الاختبار يفحص توليد النص فقط مع طلب التدفق. الرؤية تتطلب نموذج صور؛ اختر عدم التقاط الشاشة للنماذج النصية. التحكم يستخدم نص أوامر PhoneDive وليس استدعاءات أدوات JSON الأصلية. Responses يدعم النص والصور؛ النماذج التي تتطلب استدعاءات دوال أصلية غير مدعومة. هوية العميل PhoneDive Custom وقد يرفضه الخادم.</string>
+    <string name="err_configure_custom">اضبط عنوان الخادم ومفتاح API والنموذج في إعدادات Custom.</string>
+    <string name="err_custom_key_storage">تعذّر حفظ المفتاح في Android Keystore. افتح قفل الجهاز وحاول مجدداً.</string>
+    <string name="err_custom_connection">فشل الاتصال. تحقق من عنوان الخادم وشهادة TLS والشبكة ثم حاول مجدداً.</string>
 </resources>
