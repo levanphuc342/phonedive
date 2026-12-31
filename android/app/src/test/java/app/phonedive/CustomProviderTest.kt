@@ -26,8 +26,11 @@ class CustomProviderTest {
     private val key = "unit-test-dummy-key-DO-NOT-USE"
     private val client = OkHttpClient.Builder().proxy(Proxy.NO_PROXY).build()
 
-    private fun config(base: String = "https://station.example/api/v1/", protocol: CustomProtocol = CustomProtocol.CHAT_COMPLETIONS) =
-        CustomProviderConfig(base, key, "vendor/model-name", protocol)
+    private fun config(
+        base: String = "https://station.example/api/v1/",
+        protocol: CustomProtocol = CustomProtocol.CHAT_COMPLETIONS,
+        reasoningEffort: CustomReasoningEffort = CustomReasoningEffort.DEFAULT,
+    ) = CustomProviderConfig(base, key, "vendor/model-name", protocol, reasoningEffort)
 
     private fun turn(image: String? = null) = Turn("test-task", "PhoneDive command system prompt", "Current screen and request", image)
 
@@ -39,6 +42,13 @@ class CustomProviderTest {
         assertEquals("trimmed", config().copy(apiKey = " trimmed ").validated().apiKey)
         assertEquals(CustomProtocol.CHAT_COMPLETIONS, CustomProtocol.fromId("unknown"))
         assertEquals(CustomProtocol.RESPONSES, CustomProtocol.fromId("responses"))
+        assertEquals(CustomReasoningEffort.DEFAULT, config().validated().reasoningEffort)
+        assertEquals(CustomReasoningEffort.DEFAULT, CustomReasoningEffort.fromId(""))
+        assertEquals(CustomReasoningEffort.DEFAULT, CustomReasoningEffort.fromId("unknown"))
+        for (effort in CustomReasoningEffort.entries) {
+            assertEquals(effort, CustomReasoningEffort.fromId(effort.id))
+            assertEquals(effort, config(reasoningEffort = effort).validated().reasoningEffort)
+        }
         assertFalse(config().toString().contains(key))
     }
 
@@ -181,6 +191,39 @@ class CustomProviderTest {
             assertTrue(content is String)
             assertFalse(request.body.contains("image_url"))
             assertFalse(request.body.contains("Current screen"))
+        }
+    }
+
+    @Test fun reasoningEffortIsProtocolSpecificForInferenceAndConnectionTest() {
+        for (protocol in CustomProtocol.entries) {
+            for (effort in CustomReasoningEffort.entries) {
+                for (connectionTest in listOf(false, true)) {
+                    Station(body = readyEvents(protocol)).use { station ->
+                        val planner = CustomPlanner(config(station.base, protocol, effort), client)
+                        runBlocking {
+                            if (connectionTest) assertTrue(planner.testConnection().startsWith("Connected:"))
+                            else planner.stream(turn()) {}
+                        }
+                        val body = JSONObject(station.takeRequest().body)
+                        assertFalse(body.has("effort"))
+                        if (effort == CustomReasoningEffort.DEFAULT) {
+                            assertFalse(body.has("reasoning"))
+                            assertFalse(body.has("reasoning_effort"))
+                        } else if (protocol == CustomProtocol.RESPONSES) {
+                            assertEquals(1, body.getJSONObject("reasoning").length())
+                            assertEquals(effort.id, body.getJSONObject("reasoning").getString("effort"))
+                            assertFalse(body.has("reasoning_effort"))
+                        } else {
+                            assertEquals(effort.id, body.getString("reasoning_effort"))
+                            assertFalse(body.has("reasoning"))
+                        }
+                        if (connectionTest) {
+                            assertFalse(body.toString().contains("image_url"))
+                            assertFalse(body.toString().contains("input_image"))
+                        }
+                    }
+                }
+            }
         }
     }
 

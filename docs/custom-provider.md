@@ -12,6 +12,7 @@ Open Settings, choose **Custom**, and enter:
 | API key | `DAN_KEY_VAO_DAY` (replace with your own station key) |
 | Model name | `your-station-model-id` (exact ID from the station) |
 | Protocol | `Chat Completions`, or `Responses` if offered by the station |
+| Reasoning effort | Default, Low, Medium, or High (Default leaves the station setting unchanged) |
 
 The example host and model are placeholders. Use the API root including its version path,
 not a dashboard URL or a full `/chat/completions` or `/responses` endpoint.
@@ -26,6 +27,20 @@ AES-GCM storage. Leaving the key field blank keeps the stored key. **Remove** cl
 (billable at the station), and never sends a screenshot or executes phone actions.
 The result verifies only text inference using the selected protocol, not vision or phone control.
 Transport errors use fixed guidance without echoing station response bodies, keys or URLs.
+
+**Reasoning effort** is saved with the Custom configuration. Existing configurations use
+**Default**, which sends neither `reasoning` nor `reasoning_effort`, so the station decides.
+Choosing **Low**, **Medium**, or **High** sends only the field for the selected protocol:
+
+| Protocol | Field sent for Low (Medium/High use `medium`/`high`) |
+| --- | --- |
+| Responses | `"reasoning": {"effort": "low"}` |
+| Chat Completions | `"reasoning_effort": "low"` |
+
+**Save** persists the choice for sessions. **Test connection** uses the currently selected
+effort even before saving it. Low may reduce reasoning latency, but the station/model must
+support this parameter and value; a faster response is not guaranteed. If the station rejects
+the effort setting, choose Default. Extended station-specific effort levels are not exposed.
 
 Custom inference and **Test connection** both allow 180 seconds for response headers,
 the first response bytes, or an idle gap between streamed reads, with a 300-second total
@@ -55,7 +70,7 @@ Limits:
   PhoneDive command text. Responses selects the text/vision wire format; it does not enable
   models that require native function calls. Tool-call-only output is reported as unsupported.
 - No realtime audio, provider model catalog, station-specific parameters, custom headers,
-  native reasoning-effort controls, or automatic vision fallback.
+  or automatic vision fallback.
 - No identity spoofing or whitelist bypass. Custom identifies as PhoneDive/the fork.
   A station may reject that client even when its key works elsewhere. Redirects are refused.
 - No phone or real API key is used in CI. Mock tests verify request/response handling;

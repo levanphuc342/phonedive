@@ -95,9 +95,11 @@ class Prefs(context: Context) {
     var customBaseUrl: String get() = str("custom_base_url", ""); set(v) = put("custom_base_url", v)
     var customModel: String get() = str("custom_model", ""); set(v) = put("custom_model", v)
     var customProtocol: String get() = str("custom_protocol", CustomProtocol.CHAT_COMPLETIONS.id); set(v) = put("custom_protocol", v)
+    var customReasoningEffort: String get() = str("custom_reasoning_effort", CustomReasoningEffort.DEFAULT.id); set(v) = put("custom_reasoning_effort", v)
 
     fun customConfig(): CustomProviderConfig = CustomProviderConfig(
         customBaseUrl, customKey.orEmpty(), customModel, CustomProtocol.fromId(customProtocol),
+        reasoningEffort = CustomReasoningEffort.fromId(customReasoningEffort),
     ).validated()
 
     // ---- App UI Language ----

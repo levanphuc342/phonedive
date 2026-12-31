@@ -508,6 +508,9 @@
     <string name="label_custom_api_key">مفتاح API</string>
     <string name="label_custom_model">اسم النموذج</string>
     <string name="label_custom_protocol">البروتوكول</string>
+    <string name="label_custom_reasoning_effort">مستوى التفكير</string>
+    <string name="custom_effort_default">افتراضي</string>
+    <string name="hint_custom_reasoning_effort">الخيار الافتراضي يستخدم إعداد الخادم. المستوى المنخفض قد يسرّع كل خطوة. تحديد مستوى التفكير يتطلب دعم الخادم والنموذج. الحفظ يطبّق الاختيار؛ الاختبار يستخدم الاختيار الحالي.</string>
     <string name="hint_custom_key">مفتاح API للخادم</string>
     <string name="hint_custom_model">معرّف النموذج كما يظهر لدى الخادم</string>
     <string name="btn_custom_test">اختبار الاتصال (يستهلك رموزاً)</string>

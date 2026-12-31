@@ -2156,10 +2156,23 @@ class MainActivity : Activity() {
         }
         renderProtocols()
         providerConfig.addView(protocols, lp(bottom = 10))
+        providerConfig.addView(rowLabel(getString(R.string.label_custom_reasoning_effort)), lp(bottom = 6))
+        var reasoningEffort = CustomReasoningEffort.fromId(prefs.customReasoningEffort)
+        val efforts = segmentedContainer()
+        fun renderEfforts() {
+            efforts.removeAllViews()
+            CustomReasoningEffort.entries.forEach { option ->
+                val label = if (option == CustomReasoningEffort.DEFAULT) getString(R.string.custom_effort_default) else effortLabel(option.id)
+                efforts.addView(segmentBtn(label, reasoningEffort == option) { reasoningEffort = option; renderEfforts() })
+            }
+        }
+        renderEfforts()
+        providerConfig.addView(efforts, lp(bottom = 6))
+        providerConfig.addView(mutedText(getString(R.string.hint_custom_reasoning_effort)), lp(bottom = 10))
         providerConfig.addView(mutedText(getString(R.string.custom_provider_help)), lp(bottom = 10))
         val status = mutedText("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         fun config(): CustomProviderConfig? = try {
-            CustomProviderConfig(baseUrl.text.toString(), key.text.toString().ifBlank { prefs.customKey.orEmpty() }, model.text.toString(), protocol).validated()
+            CustomProviderConfig(baseUrl.text.toString(), key.text.toString().ifBlank { prefs.customKey.orEmpty() }, model.text.toString(), protocol, reasoningEffort).validated()
         } catch (e: PlannerError) {
             status.text = e.message
             null
@@ -2175,6 +2188,7 @@ class MainActivity : Activity() {
             prefs.customBaseUrl = selected.baseUrl
             prefs.customModel = selected.model
             prefs.customProtocol = selected.protocol.id
+            prefs.customReasoningEffort = selected.reasoningEffort.id
             key.setText("")
             AgentService.instance?.applySettings()
             Toast.makeText(this, R.string.toast_saved, Toast.LENGTH_SHORT).show()

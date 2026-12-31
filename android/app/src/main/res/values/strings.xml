@@ -508,6 +508,9 @@
     <string name="label_custom_api_key">API key</string>
     <string name="label_custom_model">Model name</string>
     <string name="label_custom_protocol">Protocol</string>
+    <string name="label_custom_reasoning_effort">Reasoning effort</string>
+    <string name="custom_effort_default">Default</string>
+    <string name="hint_custom_reasoning_effort">Default uses the station setting. Low may make each step faster. Explicit effort levels require station and model support. Save applies this choice; Test uses the current choice.</string>
     <string name="hint_custom_key">Station API key</string>
     <string name="hint_custom_model">Exact model ID from your station</string>
     <string name="btn_custom_test">Test connection (uses tokens)</string>

@@ -33,11 +33,23 @@ enum class CustomProtocol(val id: String, val title: String) {
     }
 }
 
+enum class CustomReasoningEffort(val id: String) {
+    DEFAULT("default"),
+    LOW("low"),
+    MEDIUM("medium"),
+    HIGH("high");
+
+    companion object {
+        fun fromId(id: String): CustomReasoningEffort = entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}
+
 data class CustomProviderConfig(
     val baseUrl: String,
     val apiKey: String,
     val model: String,
     val protocol: CustomProtocol,
+    val reasoningEffort: CustomReasoningEffort = CustomReasoningEffort.DEFAULT,
 ) {
     fun validated(): CustomProviderConfig {
         val url = baseUrl.trim().toHttpUrlOrNull()
@@ -123,6 +135,13 @@ class CustomPlanner(config: CustomProviderConfig, client: OkHttpClient = Http.cl
             turn.image?.let { content.put(JSONObject().put("type", "input_image").put("image_url", "data:image/jpeg;base64,$it")) }
             body.put("store", false).put("instructions", turn.system)
                 .put("input", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
+        }
+        if (config.reasoningEffort != CustomReasoningEffort.DEFAULT) {
+            if (config.protocol == CustomProtocol.RESPONSES) {
+                body.put("reasoning", JSONObject().put("effort", config.reasoningEffort.id))
+            } else {
+                body.put("reasoning_effort", config.reasoningEffort.id)
+            }
         }
         return body
     }
