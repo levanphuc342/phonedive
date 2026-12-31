@@ -189,7 +189,9 @@ class CustomProviderTest {
                 assertTrue(failure.message.orEmpty().contains("HTTP $code"))
                 assertFalse(failure.message.orEmpty().contains(key))
                 assertFalse(failure.message.orEmpty().contains("server-secret"))
-                assertEquals(null, failure.cause)
+                val diagnostic = failure.stackTraceToString()
+                assertFalse(diagnostic.contains(key))
+                assertFalse(diagnostic.contains("server-secret"))
             }
         }
     }
