@@ -27,6 +27,13 @@ AES-GCM storage. Leaving the key field blank keeps the stored key. **Remove** cl
 The result verifies only text inference using the selected protocol, not vision or phone control.
 Transport errors use fixed guidance without echoing station response bodies, keys or URLs.
 
+Custom inference and **Test connection** both allow 180 seconds for response headers,
+the first response bytes, or an idle gap between streamed reads, with a 300-second total
+request deadline. The connection timeout remains 8 seconds and the write timeout 15 seconds.
+Slow stations can take 20–60 seconds before the first token; wait for the test result rather
+than starting another request. A stream that sends no bytes for 180 seconds still times out.
+These timeouts apply only to Custom; the built-in provider clients are unchanged.
+
 The model picker also lists Custom. An unconfigured Custom entry opens its full settings;
 after saving, the exact configured model ID can be selected. Custom can be explicitly
 selected as a backup provider using the existing failover setting. The existing automatic

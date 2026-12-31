@@ -85,21 +85,22 @@ class CustomPlanner(config: CustomProviderConfig, client: OkHttpClient = Http.cl
         .retryOnConnectionFailure(false)
         .connectTimeout(8, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .callTimeout(120, TimeUnit.SECONDS)
+        // Slow stations may take a minute to send headers or the first token.
+        // Keep a finite read timeout for idle streams and a total generation budget.
+        .readTimeout(180, TimeUnit.SECONDS)
+        .callTimeout(300, TimeUnit.SECONDS)
         .build()
 
     override val name: String = "custom:${config.protocol.id}"
 
     override suspend fun stream(turn: Turn, onText: (String) -> Unit) {
-        request(turn, connectionTest = false, onText = onText)
+        request(turn, onText = onText)
     }
 
     /** A small text inference only. It sends no screen data and never executes returned commands. */
     suspend fun testConnection(): String {
         request(
             Turn("custom-connection-test", "You are testing an API connection. Reply with the single word ready.", "Reply with the single word ready.", null),
-            connectionTest = true,
             onText = {},
         )
         return "Connected: model returned text using ${config.protocol.title}. Vision and phone actions were not tested."
@@ -126,7 +127,7 @@ class CustomPlanner(config: CustomProviderConfig, client: OkHttpClient = Http.cl
         return body
     }
 
-    private suspend fun request(turn: Turn, connectionTest: Boolean, onText: (String) -> Unit): Unit =
+    private suspend fun request(turn: Turn, onText: (String) -> Unit): Unit =
         suspendCancellableCoroutine { continuation ->
             val request = Request.Builder()
                 .url(config.endpoint())
@@ -138,7 +139,6 @@ class CustomPlanner(config: CustomProviderConfig, client: OkHttpClient = Http.cl
                 .post(requestBody(turn).toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
             val call = client.newCall(request)
-            if (connectionTest) call.timeout().timeout(30, TimeUnit.SECONDS)
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {

@@ -2,6 +2,8 @@ package app.phonedive
 
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -182,6 +184,67 @@ class CustomProviderTest {
         }
     }
 
+    @Test fun customTimeoutsApplyToBothProtocolsAndRequestPathsWithoutChangingSharedClient() {
+        val sharedClient = client.newBuilder()
+            .connectTimeout(1, TimeUnit.SECONDS)
+            .writeTimeout(2, TimeUnit.SECONDS)
+            .readTimeout(3, TimeUnit.SECONDS)
+            .callTimeout(4, TimeUnit.SECONDS)
+            .build()
+        for (protocol in CustomProtocol.entries) {
+            for (connectionTest in listOf(false, true)) {
+                var requests = 0
+                val observedClient = sharedClient.newBuilder().addInterceptor { chain ->
+                    requests++
+                    assertEquals(8_000, chain.connectTimeoutMillis())
+                    assertEquals(15_000, chain.writeTimeoutMillis())
+                    assertEquals(180_000, chain.readTimeoutMillis())
+                    assertEquals(TimeUnit.SECONDS.toNanos(300), chain.call().timeout().timeoutNanos())
+                    chain.proceed(chain.request())
+                }.build()
+                Station(body = readyEvents(protocol)).use { station ->
+                    val planner = CustomPlanner(config(station.base, protocol), observedClient)
+                    runBlocking {
+                        if (connectionTest) assertTrue(planner.testConnection().startsWith("Connected:"))
+                        else planner.stream(turn()) {}
+                    }
+                    assertEquals(1, requests)
+                }
+            }
+        }
+        assertEquals(1_000, sharedClient.connectTimeoutMillis)
+        assertEquals(2_000, sharedClient.writeTimeoutMillis)
+        assertEquals(3_000, sharedClient.readTimeoutMillis)
+        assertEquals(4_000, sharedClient.callTimeoutMillis)
+    }
+
+    @Test fun slowStationCanDelayHeadersOrFirstBodyBytesBeyondThirtySeconds() = runBlocking {
+        withTimeout(50_000) {
+            CustomProtocol.entries.flatMap { protocol ->
+                listOf(false, true).map { connectionTest ->
+                    async(Dispatchers.IO) {
+                        Station(
+                            body = readyEvents(protocol),
+                            headersDelayMillis = if (connectionTest) 35_000L else 0L,
+                            bodyDelayMillis = if (connectionTest) 0L else 35_000L,
+                        ).use { station ->
+                            val planner = CustomPlanner(config(station.base, protocol), client)
+                            if (connectionTest) {
+                                assertTrue(planner.testConnection().startsWith("Connected:"))
+                            } else {
+                                val output = StringBuilder()
+                                planner.stream(turn(), output::append)
+                                assertEquals("ready", output.toString())
+                            }
+                            assertEquals(1, station.requests.size)
+                        }
+                    }
+                }
+            }.awaitAll()
+        }
+        Unit
+    }
+
     @Test fun errorsNeverEchoStationBodyOrSecret() {
         for (code in listOf(400, 401, 403, 404, 422, 429, 500, 503)) {
             Station(status = code, type = "application/json", body = """{"error":{"message":"Bearer $key server-secret"}}""").use { station ->
@@ -274,6 +337,17 @@ class CustomProviderTest {
 
     private fun events(vararg events: String) = events.joinToString("") { "data: $it\n\n" }
 
+    private fun readyEvents(protocol: CustomProtocol): String = when (protocol) {
+        CustomProtocol.CHAT_COMPLETIONS -> events(
+            """{"choices":[{"delta":{"content":"ready"},"finish_reason":"stop"}]}""",
+            "[DONE]",
+        )
+        CustomProtocol.RESPONSES -> events(
+            """{"type":"response.output_text.delta","delta":"ready"}""",
+            """{"type":"response.completed","response":{"status":"completed","output":[]}}""",
+        )
+    }
+
     private data class CapturedRequest(
         val path: String,
         val authorization: String,
@@ -289,6 +363,8 @@ class CustomProviderTest {
         private val body: String,
         private val location: String? = null,
         private val holdOpen: CountDownLatch? = null,
+        private val headersDelayMillis: Long = 0L,
+        private val bodyDelayMillis: Long = 0L,
     ) : AutoCloseable {
         val requests = LinkedBlockingQueue<CapturedRequest>()
         private val executor = Executors.newCachedThreadPool { runnable -> Thread(runnable).apply { isDaemon = true } }
@@ -307,8 +383,11 @@ class CustomProviderTest {
                     exchange.responseHeaders.add("Content-Type", type)
                     location?.let { exchange.responseHeaders.add("Location", it) }
                     val bytes = body.toByteArray(Charsets.UTF_8)
+                    if (headersDelayMillis > 0) Thread.sleep(headersDelayMillis)
                     exchange.sendResponseHeaders(status, if (holdOpen != null) 0 else bytes.size.toLong())
                     exchange.responseBody.use { output ->
+                        output.flush()
+                        if (bodyDelayMillis > 0) Thread.sleep(bodyDelayMillis)
                         output.write(bytes)
                         output.flush()
                         holdOpen?.await(10, TimeUnit.SECONDS)
